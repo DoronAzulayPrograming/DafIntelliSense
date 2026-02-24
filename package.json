@@ -1,0 +1,73 @@
+{
+  "name": "dafintellisense",
+  "publisher": "doronazulay",
+  "displayName": "Daf - IntelliSense",
+  "description": "IntelliSense for DAF PHP component tags. Requires PHP in PATH.",
+  "version": "0.0.2",
+  "license": "MIT",
+  "keywords": [
+    "daf",
+    "php",
+    "intellisense",
+    "autocomplete",
+    "hover",
+    "definition"
+  ],
+  "engines": {
+    "vscode": "^1.109.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": ["onLanguage:php"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "semanticTokenTypes": [
+      {
+        "id": "dafComponent",
+        "superType": "class",
+        "description": "DAF component tag name"
+      }
+    ],
+    "configuration": {
+      "title": "DAF",
+      "properties": {
+        "daf.namespaces": {
+          "type": "array",
+          "default": [],
+          "description": "DAF component namespaces like Use()/AddNamespaces(). Examples: 'views\\\\Shared\\\\*', 'Shared\\\\*', 'Auth\\\\Login'",
+          "items": {
+            "type": "string"
+          }
+        },
+        "daf.tagNameColor": {
+          "type": "string",
+          "default": "#4ec9b0",
+          "description": "Color used to decorate DAF component tag names in the editor."
+        },
+        "daf.skipPhars": {
+          "type": "array",
+          "default": [],
+          "description": "PHAR files to skip while indexing. Supports file names (e.g. 'MyPkg.phar') or path fragments.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src"
+  },
+  "devDependencies": {
+    "@types/node": "22.x",
+    "@types/vscode": "^1.109.0",
+    "@vscode/vsce": "^3.7.1",
+    "eslint": "^9.39.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.54.0"
+  }
+}
