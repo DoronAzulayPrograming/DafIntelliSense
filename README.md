@@ -17,6 +17,9 @@
   - Prioritizes DAF params in suggestions.
   - Hides params already used in the same tag.
 - Parameter hover tooltip when hovering attribute names.
+- Parameter spelling diagnostics for uppercase DAF attributes.
+  - Warns on unknown params.
+  - Offers quick fix suggestions (Did you mean ...).
 
 ## DAF Doc Tags
 

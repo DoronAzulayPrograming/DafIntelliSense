@@ -2,9 +2,18 @@
   "name": "dafintellisense",
   "publisher": "doronazulay",
   "displayName": "Daf - IntelliSense",
+  "icon": "images/icon.png",
   "description": "IntelliSense for DAF PHP component tags. Requires PHP in PATH.",
   "version": "0.0.2",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DoronAzulayPrograming/DafIntelliSense.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DoronAzulayPrograming/DafIntelliSense/issues"
+  },
+  "homepage": "https://github.com/DoronAzulayPrograming/DafIntelliSense#readme",
   "keywords": [
     "daf",
     "php",

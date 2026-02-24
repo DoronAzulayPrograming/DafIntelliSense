@@ -13,6 +13,7 @@ import { ComponentDocParser } from "./components/ComponentDocParser";
 import { DafHoverProvider } from "./features/DafHoverProvider";
 import { DafSemanticTokensProvider } from "./features/DafSemanticTokensProvider";
 import { DafTagDecorationProvider } from "./features/DafTagDecorationProvider";
+import { DafParamDiagnosticsProvider } from "./features/DafParamDiagnosticsProvider";
 
 
 export async function activate(context: vscode.ExtensionContext) {
@@ -35,10 +36,12 @@ export async function activate(context: vscode.ExtensionContext) {
 	const hover = new DafHoverProvider(idx, resolver, tagParser, docParser);
 	const semanticTokens = new DafSemanticTokensProvider(idx);
 	const tagDecorations = new DafTagDecorationProvider(idx);
+	const paramDiagnostics = new DafParamDiagnosticsProvider(idx, resolver, docParser);
 
 	hover.register(context);
 	semanticTokens.register(context);
 	tagDecorations.register(context);
+	paramDiagnostics.register(context);
 
 	const scheduler = new RefreshScheduler(150);
 	const indexStatus = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
@@ -48,6 +51,7 @@ export async function activate(context: vscode.ExtensionContext) {
 		await idx.refresh(context);
 		semanticTokens.refresh();
 		tagDecorations.refresh();
+		await paramDiagnostics.refresh();
 	};
 
 	const refresh = async (showPopup: boolean) => {
@@ -111,6 +115,7 @@ export async function activate(context: vscode.ExtensionContext) {
 					await idx.applyWorkspaceFileEvents(batch, context);
 					semanticTokens.refresh();
 					tagDecorations.refresh();
+					await paramDiagnostics.refresh();
 				} finally {
 					indexStatus.hide();
 				}
