@@ -30,9 +30,22 @@ npm run compile
 - Parameter completion after typing space in a DAF opening tag.
 - Hover on component names and parameter names.
 - Go to Definition (`Ctrl/Cmd+Click`) on component names.
+- Unknown uppercase parameter names show diagnostics with quick-fix suggestions.
 - Namespaced tags work:
   - `<Components\Alert ... />`
   - `<App\Views\Components\Alert ... />`
+
+## Verify Parameter Sources
+
+Class components:
+
+- Params come from `public` typed uppercase class properties.
+- Inherited params are included from parent classes that extend `DafCore\Component`.
+- Legacy `@daf-param` is used only if no valid properties are found.
+
+Standalone view components (`*.view.php` without a class):
+
+- Docs/params are read from doc tags in the view file (`@daf-summary`, `@daf-note`, `@daf-param`).
 
 ## Configuration
 

@@ -4,7 +4,7 @@
 
 ## Features
 
-- Works only in `*.view.php` files.
+- Designed for DAF tags used in `*.view.php` files.
 - Component tag completion when typing `<...`.
 - Supports simple and namespaced component tags, for example:
   - `<Alert />`
@@ -14,32 +14,56 @@
 - Hover documentation for component tags.
 - Parameter autocomplete inside DAF opening tags.
   - Triggered after typing space inside the tag.
-  - Prioritizes DAF params in suggestions.
+  - Prioritizes required params in suggestions.
   - Hides params already used in the same tag.
 - Parameter hover tooltip when hovering attribute names.
 - Parameter spelling diagnostics for uppercase DAF attributes.
   - Warns on unknown params.
   - Offers quick fix suggestions (Did you mean ...).
 
-## DAF Doc Tags
+## Component Parameter Model
 
-The extension reads component docs from PHP docblocks and supports:
+Primary source of truth is PHP class properties:
 
-- `@daf-summary`
-- `@daf-param`
-- `@daf-note`
+- `public` typed properties only.
+- Property name must start with uppercase (`Message`, `Type`, `For`).
+- Ignores non-public, untyped, and `static` properties.
+- Includes inherited properties declared on parent classes that extend `DafCore\Component`.
+- Excludes properties declared on base `DafCore\Component`.
+- Description is read from the comment directly above the property:
+  - multiline docblock: `/** ... */`
+  - single-line comment: `// ...`
+- `required = true` only when property type is non-nullable and no default value is defined.
+- Otherwise `required = false`.
 
-Example:
+If no valid properties are found, the extension falls back to legacy `@daf-param`.
+
+Example (property-based):
 
 ```php
 /**
  * @daf-summary Alert box component.
- * @daf-param Message string required - Text to display
- * @daf-param Type string optional default="info" - Visual style
- * @daf-note Use short, actionable messages.
  */
-class Alert extends Component {}
+class Alert extends Component {
+    // Text to display
+    public string $Message = "";
+
+    /**
+     * Visual style
+     */
+    public string $Type = "info";
+}
 ```
+
+## DAF Doc Tags
+
+The extension also reads:
+
+- `@daf-summary`
+- `@daf-note`
+- `@daf-param` (legacy fallback only when no valid property params exist)
+
+Standalone view components (`*.view.php` without a class) can still use doc tags for docs and params.
 
 ## Tag Coloring
 

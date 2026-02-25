@@ -181,7 +181,17 @@ export class DafLanguageFeatures {
 			const text = await this.readFileText(sourceForDocs);
 			if (!text) return null;
 
-			meta = this.docParser.parseFromPhpContent(name, text);
+			if (files?.classFile) {
+				const classTextMap = this.idx.getClassTexts();
+				classTextMap.set(files.classFile, text);
+				meta = this.docParser.parseFromClassProperties(
+					name,
+					files.classFile,
+					classTextMap
+				);
+			} else {
+				meta = this.docParser.parseFromPhpContent(name, text);
+			}
 			meta.sourceFile = sourceForDocs;
 			meta.classFile = files?.classFile;
 			meta.viewFile = files?.viewFile;

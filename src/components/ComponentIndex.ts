@@ -137,6 +137,8 @@ export class ComponentIndex {
 			);
 		}
 
+		await this.rebuildMetaMap(newMeta, newFilesByName, this.buildClassTextIndex(textCache), textCache);
+
 		this.appBaseFs = appBaseFs;
 		this.workspaceRootFs = workspaceRootFs;
 		this.namespaces = newNamespaces;
@@ -203,14 +205,6 @@ export class ComponentIndex {
 		const materialized = await this.materializeToFsPath(filePath, context);
 		if (!files.classFile) files.classFile = materialized ?? filePath;
 		newFilesByName.set(className, files);
-
-		if (!newMeta.has(className)) {
-			const m = this.docParser.parseFromPhpContent(className, text);
-			m.sourceFile = files.classFile ?? filePath;
-			m.classFile = files.classFile;
-			m.viewFile = files.viewFile;
-			newMeta.set(className, m);
-		}
 
 		this.patchMetaPaths(className, newMeta, files);
 
@@ -358,15 +352,6 @@ export class ComponentIndex {
 		this.fileToName.set(files.classFile, className);
 		this.fileToName.set(fsPath, className);
 		this.syncNameAndMeta(className);
-
-		const text = this.classTextByFile.get(fsPath) ?? (await this.readFsFileText(fsPath));
-		if (!text) return;
-
-		const m = this.docParser.parseFromPhpContent(className, text);
-		m.classFile = files.classFile;
-		m.viewFile = files.viewFile;
-		m.sourceFile = files.classFile ?? files.viewFile;
-		this.meta.set(className, m);
 	}
 
 	private async applyPhpFileEvent(
@@ -406,6 +391,8 @@ export class ComponentIndex {
 			if (!(await this.fs.existsFs(p))) continue;
 			await this.upsertContributionBySourcePath(p, context);
 		}
+
+		await this.rebuildMetaMap(this.meta, this.filesByName, this.classTextByFile);
 	}
 
 	async applyWorkspaceFileEvents(
@@ -434,6 +421,74 @@ export class ComponentIndex {
 		if (!existing.sourceFile) {
 			existing.sourceFile = files.classFile ?? files.viewFile;
 		}
+	}
+
+	private async rebuildMetaMap(
+		targetMeta: Map<string, ComponentMeta>,
+		filesByName: Map<string, ComponentFiles>,
+		classTextByFile: Map<string, string>,
+		textCache?: Map<string, string | null>
+	): Promise<void> {
+		targetMeta.clear();
+
+		for (const [name, files] of filesByName.entries()) {
+			let m: ComponentMeta;
+			if (files.classFile) {
+				const classTextMap = await this.ensureClassTextForPath(files.classFile, classTextByFile, textCache);
+				m = this.docParser.parseFromClassProperties(name, files.classFile, classTextMap);
+			} else if (files.viewFile) {
+				const viewText = await this.readAnyFileText(files.viewFile, textCache);
+				m = this.docParser.parseFromPhpContent(name, viewText ?? "");
+			} else {
+				m = { name, params: [] };
+			}
+
+			m.classFile = files.classFile;
+			m.viewFile = files.viewFile;
+			m.sourceFile = files.classFile ?? files.viewFile;
+			targetMeta.set(name, m);
+		}
+	}
+
+	private async ensureClassTextForPath(
+		classFilePath: string,
+		classTextByFile: Map<string, string>,
+		textCache?: Map<string, string | null>
+	): Promise<Map<string, string>> {
+		if (classTextByFile.has(classFilePath)) {
+			return classTextByFile;
+		}
+
+		const classText = await this.readAnyFileText(classFilePath, textCache);
+		if (!classText) {
+			return classTextByFile;
+		}
+
+		const merged = new Map(classTextByFile);
+		merged.set(classFilePath, classText);
+		return merged;
+	}
+
+	private async readAnyFileText(
+		filePath: string,
+		cache?: Map<string, string | null>
+	): Promise<string | null> {
+		if (cache?.has(filePath)) {
+			return cache.get(filePath) ?? null;
+		}
+
+		let text: string | null;
+		if (isPharUri(filePath)) {
+			text = await this.phar.readPharUriText(filePath);
+		} else {
+			text = await this.readFsFileText(filePath);
+		}
+
+		if (cache) {
+			cache.set(filePath, text);
+		}
+
+		return text;
 	}
 
 	private parseUseAliases(content: string): Map<string, string> {
@@ -606,6 +661,9 @@ export class ComponentIndex {
 	}
 	getFiles(name: string): ComponentFiles | undefined {
 		return this.filesByName.get(name);
+	}
+	getClassTexts(): Map<string, string> {
+		return new Map(this.classTextByFile);
 	}
 
 	createWorkspaceWatchers(): WorkspaceWatcher[] {

@@ -108,7 +108,17 @@ export class DafHoverProvider {
 			const text = await this.readFileText(sourceForDocs);
 			if (!text) return null;
 
-			meta = this.docParser.parseFromPhpContent(name, text);
+			if (files?.classFile) {
+				const classTextMap = this.idx.getClassTexts();
+				classTextMap.set(files.classFile, text);
+				meta = this.docParser.parseFromClassProperties(
+					name,
+					files.classFile,
+					classTextMap
+				);
+			} else {
+				meta = this.docParser.parseFromPhpContent(name, text);
+			}
 			meta.sourceFile = sourceForDocs;
 			meta.classFile = files?.classFile;
 			meta.viewFile = files?.viewFile;
@@ -130,7 +140,7 @@ export class DafHoverProvider {
 
 		const typeLabel = param.type || "mixed";
 		const requirementLabel = param.required ? "Required" : "Optional";
-		const defaultPart = param.defaultValue !== undefined ? ` = ${JSON.stringify(param.defaultValue)}` : "";
+		const defaultPart = this.renderDefaultValuePart(param);
 		
 		const codeLine = `(${requirementLabel}) ${typeLabel} ${componentName}::${param.name}${defaultPart}`;
 		md.appendCodeblock(codeLine, 'csharp');
@@ -170,8 +180,8 @@ export class DafHoverProvider {
 		const params = meta.params ?? [];
 		if (params.length) {
 			for (const p of params) {
-				let cd = p.defaultValue ? ` = ${p.type === 'string' ? `"${p.defaultValue}"` : p.defaultValue}` : ''
-				let cline = `[${p.required ? "Required" : "Optional"}] ${p.type} ${p.name}${cd};`
+				const cd = this.renderDefaultValuePart(p);
+				const cline = `[${p.required ? "Required" : "Optional"}] ${p.type} ${p.name}${cd};`;
 				md.appendCodeblock(cline, 'csharp');
 
 			}
@@ -205,5 +215,25 @@ export class DafHoverProvider {
 
 	private escapeMarkdownInlineCode(text: string): string {
 		return String(text).replace(/`/g, "\\`");
+	}
+
+	private renderDefaultValuePart(param: ComponentMeta["params"][number]): string {
+		if (param.defaultValue === undefined) return "";
+
+		const raw = String(param.defaultValue).trim();
+		if (!raw) return ` = ${raw}`;
+
+		if (param.type === "string" && this.isQuotedPhpString(raw)) {
+			return ` = ${raw}`;
+		}
+
+		return ` = ${raw}`;
+	}
+
+	private isQuotedPhpString(value: string): boolean {
+		if (value.length < 2) return false;
+		const first = value[0];
+		const last = value[value.length - 1];
+		return (first === `"` && last === `"`) || (first === `'` && last === `'`);
 	}
 }

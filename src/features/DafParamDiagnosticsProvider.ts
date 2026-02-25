@@ -190,7 +190,13 @@ export class DafParamDiagnosticsProvider {
 		const content = await this.readFileText(sourceForDocs);
 		if (!content) return null;
 
-		const meta = this.docParser.parseFromPhpContent(name, content);
+		const meta = files?.classFile
+			? (() => {
+				const classTextMap = this.idx.getClassTexts();
+				classTextMap.set(files.classFile!, content);
+				return this.docParser.parseFromClassProperties(name, files.classFile!, classTextMap);
+			})()
+			: this.docParser.parseFromPhpContent(name, content);
 		meta.sourceFile = sourceForDocs;
 		meta.classFile = files?.classFile;
 		meta.viewFile = files?.viewFile;
